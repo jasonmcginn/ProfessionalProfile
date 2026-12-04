@@ -42,27 +42,32 @@ links: []
 
 <!-- Written for technical recruiters (2026-12-03). Stack and claims checked against the CoreDemo build (manifest v16): README, Deploy-Core.md, compose file, firewall rules, agent code, runbooks.
 The Core repo is public at github.com/jasonmcginn/netstate-core since 2026-12-04.
-NOT YET RUN on a live Core: the two "raise an alert" scenarios were derived from the code. Run both on CoreDemo before the repo goes public.
 Screenshots: save each in site/assets/images/self-healing-network/ under the name in its gallery `file:`. Only slides with a file are shown, and the whole "See it work" section stays hidden until at least one exists. Take them from CoreDemo; keep the password field empty. -->
 
 ## What it does
 
-NetState Core is a self-healing network that runs on one computer. It is a locked-down set of Docker containers with a small network of its own to look after: a firewall that logs every packet, a user machine, a server, and a team of agents. The agents watch that network, notice when something changes or behaves badly, rate how serious it is, and propose a fix that comes with its own undo. Each fix is checked against policy and briefed in plain language, then a person decides and runs it by hand. Nothing changes a machine on its own, and every step lands in one tamper-evident record.
+NetState Core is a self-healing network that runs on one computer. It is a locked-down set of Docker containers with a small network of its own to look after. Agents watch that network, rate what they find, and propose a fix that comes with its own undo. A person decides and runs each fix by hand, and every step lands in one tamper-evident record.
 
-It runs fully offline: the management side has no route out, and that is enforced by the network, not trusted. Plain scripts and rules do the detecting, because they are fast and there is nothing in them to trick. A small local AI model sits on top as a manager you can ask what is going on. Its tools are read-only, so it can explain and draft but never act.
+It runs fully offline. Plain scripts and rules do the detecting. A small local AI model sits on top as a read-only manager you can ask what is going on.
 
-```text
-  detect  ->  rate  ->  propose  ->  gate  ->  brief  ->  decide  ->  run
-  (watch)   (how bad)  (fix+undo)  (policy)  (the view)  (a person)  (by hand)
-                                                              |
-                                                     recorded at every step
-```
+<div class="flow" role="img" aria-label="The loop: detect, rate, propose, gate, brief, decide, run. A person decides, the fix is run by hand, and every step is recorded.">
+<div class="flow-steps">
+<div><b>detect</b><span>watch</span></div>
+<div><b>rate</b><span>how bad</span></div>
+<div><b>propose</b><span>fix + undo</span></div>
+<div><b>gate</b><span>policy</span></div>
+<div><b>brief</b><span>the view</span></div>
+<div class="is-person"><b>decide</b><span>a person</span></div>
+<div class="is-person"><b>run</b><span>by hand</span></div>
+</div>
+<div class="flow-rec">recorded at every step</div>
+</div>
 
 ## At a glance
 
 | | |
 |---|---|
-| **Status** | Built and running on my own hardware. The source code is being prepared for public release under the MIT license. |
+| **Status** | Built and running on my own hardware. The source code is public on GitHub under the MIT license. |
 | **Stack** | Docker and Docker Compose, iptables firewall (default deny, every packet logged), Python (FastAPI, Jinja2), PowerShell 5.1 and 7 with a Bash wrapper for Linux and macOS, Ollama running Qwen2.5 1.5B, optional LiteLLM gateway with Sigstore cosign verification, nmap |
 | **The agents** | Eight single-purpose agents in four teams (Red probes, Blue watches and rates, Yellow checks health and proposes fixes, White gates, briefs and keeps the record), plus a local AI manager on top |
 | **What it shows** | Network segmentation and firewall policy, least-privilege containers, infrastructure as code (one manifest generates the networks, the firewall rules and the containers), tamper-evident logging, and AI used safely: read-only tools and a person in the loop |
@@ -88,29 +93,27 @@ A basic walk through the console in five short steps: sign in, accept a baseline
 
 ## Run it yourself
 
-The source code is public on GitHub. This is all it takes to run Core on your own computer.
+The source code is public on GitHub. You need Docker Desktop (Docker Engine on Linux), Git, and about 10 GB of memory free for Docker (3 GB if you leave the AI model off). No GPU and no cloud account. The commands are for Windows PowerShell; Linux and macOS use `./core.sh` with the same steps.
 
-You need Docker Desktop (Docker Engine on Linux), Git, and about 10 GB of memory free for Docker (3 GB if you leave the AI model off). No GPU and no cloud account. The commands are for Windows PowerShell; Linux and macOS use `./core.sh` with the same steps.
+<p class="cmd-label">1. Get it and set it up</p>
+{{< cmd >}}
+git clone https://github.com/jasonmcginn/netstate-core.git
+cd netstate-core
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\scripts\Deploy-Core.ps1 -Action Init
+{{< /cmd >}}
 
-<p class="cmd-label">1. Get the code</p>
-{{< cmd >}}git clone https://github.com/jasonmcginn/netstate-core.git{{< /cmd >}}
-{{< cmd >}}cd netstate-core{{< /cmd >}}
+Setup asks a few questions. Press Enter to take each default.
 
-<p class="cmd-label">2. Allow scripts in this window only</p>
-{{< cmd >}}Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass{{< /cmd >}}
+<p class="cmd-label">2. Start it and prove the network</p>
+{{< cmd >}}
+.\scripts\Deploy-Core.ps1 -Action Up
+.\scripts\Test-CoreNetwork.ps1
+{{< /cmd >}}
 
-<p class="cmd-label">3. Set it up</p>
-{{< cmd >}}.\scripts\Deploy-Core.ps1 -Action Init{{< /cmd >}}
+The first start builds every image, so it takes a while. It prints a sign-in for the console. The test then proves the firewall passes what the manifest allows, and drops and logs everything else.
 
-<p class="cmd-label">4. Start it</p>
-{{< cmd >}}.\scripts\Deploy-Core.ps1 -Action Up{{< /cmd >}}
-
-<p class="cmd-label">5. Prove the network</p>
-{{< cmd >}}.\scripts\Test-CoreNetwork.ps1{{< /cmd >}}
-
-**What these do.** `Init` asks a few questions (press Enter to take each default) and writes `core-manifest.yaml`, the one file that describes the whole of Core. `Up` reads that file and builds everything from it: it checks the manifest against Core's rules, generates the firewall rules and the container set, builds the images, creates the isolated network segments, starts every container, and prints a sign-in for the console. The first `Up` builds every image, so it takes a while. `Test-CoreNetwork` then starts short-lived test machines and proves the network does exactly what the manifest says: what should pass, passes, and everything else is dropped and logged.
-
-Then open **http://127.0.0.1:8080** and choose **Sign in**. The console is only reachable from your own computer. When you are done, `.\scripts\Deploy-Core.ps1 -Action Down` stops Core and keeps its data.
+Open **http://127.0.0.1:8080** and choose **Sign in**. The console is only reachable from your own computer. When you are done, `.\scripts\Deploy-Core.ps1 -Action Down` stops Core and keeps its data.
 
 ## Make it raise an alert
 
@@ -118,31 +121,31 @@ Core's demo network is quiet until something happens. These two tests make somet
 
 ### 1. A port opens that nobody approved
 
-Red, the baseline watcher, probes the managed machines every 30 seconds and compares what it sees with the baseline you accepted. First, in the console, open **Baseline** and choose **Accept baseline** for **net-client**. Then open a listener on port 4444, a port often used for remote shells:
+In the console, open **Baseline** and choose **Accept baseline** for **net-client**. Then open a listener on port 4444, a port often used for remote shells.
 
 {{< cmd >}}docker exec -d net-client nc -lk 4444{{< /cmd >}}
 
-**What it does:** starts netcat in the background on net-client, the demo user machine, listening on TCP port 4444. Nothing else changes.
-
-**What you should see,** within a minute or two: Red raises a high-severity finding, because 4444 is not in the baseline and is on its list of risky services. Blue rates it as an exposure. Yellow proposes the *close an exposed port* fix with its undo, White checks it against policy and writes the brief, and it waits under **Proposals** for you. Approve it, then run the fix by hand, which here is `docker restart net-client`, and mark it run. On its next pass Red sees the port is gone.
-
-*Try it on net-server too, and nothing happens.* The firewall only lets the user network reach the server on ports 22 and 80, so a new port there can't be reached, and Red can't see it either. That is the firewall doing its job.
+Within a minute or two, Red raises a high-severity finding and Blue rates it as an exposure. Yellow proposes the *close an exposed port* fix with its undo, and it waits under **Proposals** for you. Approve it, run the fix by hand (`docker restart net-client`), and mark it run.
 
 ### 2. A machine nobody registered starts probing
 
-{{< cmd >}}docker run -d --name rogue-device --network net-lan --ip 10.50.10.66 --cap-drop ALL --cap-add NET_ADMIN -e "CORE_ROUTES=10.50.0.0/24 via 10.50.10.1;10.50.20.0/24 via 10.50.10.1" $(docker inspect net-client --format '{{.Config.Image}}'){{< /cmd >}}
-{{< cmd >}}docker exec rogue-device nmap -Pn -n -sT -T4 --max-retries 1 -p 22,80,443,3389,8000,8080 10.50.0.50-60{{< /cmd >}}
+{{< cmd >}}
+docker run -d --name rogue-device --network net-lan --ip 10.50.10.66 --cap-drop ALL --cap-add NET_ADMIN -e "CORE_ROUTES=10.50.0.0/24 via 10.50.10.1;10.50.20.0/24 via 10.50.10.1" $(docker inspect net-client --format '{{.Config.Image}}')
+docker exec rogue-device nmap -Pn -n -sT -T4 --max-retries 1 -p 22,80,443,3389,8000,8080 10.50.0.50-60
+{{< /cmd >}}
 
-**What it does:** the first command plugs a new machine into the user network at 10.50.10.66. It uses the same image as net-client, but it is not in the manifest, so as far as Core is concerned it should not exist. Like any machine there, its only path to other networks is through the firewall. The second command has it knock on six ports across eleven addresses on the management network, where Core's own agents live. No rule allows the user network in there, so the firewall drops and logs every attempt.
+This plugs in a machine that is not in the manifest and has it scan the management network, where Core's own agents live. The firewall drops and logs every attempt. Blue flags the scan as one reconnaissance incident, and Yellow proposes the *contain a scanning source* fix, a logged block on the firewall with the command to remove it.
 
-**What you should see:** a run of dropped lines from 10.50.10.66 in the **Firewall** log. Blue's Monitor flags a port scan and a host sweep from that address, and Triage joins them into one reconnaissance incident. Yellow proposes the *contain a scanning source* fix: an explicit, logged block on the firewall, with the command to remove it again. Open any of the dropped lines and choose **Investigate** for a report on that traffic, then mark it denied with a note. Your review is recorded, and collected under **Reviews and training**.
+Open a dropped line in the **Firewall** log and choose **Investigate**, then mark it denied with a note. Your review is recorded under **Reviews and training**.
 
 ### Clean up
 
-{{< cmd >}}docker restart net-client{{< /cmd >}}
-{{< cmd >}}docker rm -f rogue-device{{< /cmd >}}
+{{< cmd >}}
+docker restart net-client
+docker rm -f rogue-device
+{{< /cmd >}}
 
-The first stops the listener from test 1, the second removes the unregistered machine from test 2. Everything Core recorded about both stays in the audit trail.
+This stops the listener and removes the unregistered machine. Everything Core recorded stays in the audit trail.
 
 <!--after-pieces-->
 
