@@ -843,3 +843,15 @@
     .flow-steps{grid-template-columns:1fr; gap:22px 0;}
     .flow-steps > div:not(:last-child)::after{content:"\2193"; right:auto; left:50%; top:auto; bottom:-21px; transform:translateX(-50%);}
   }
+
+  /* attention box (a step some readers need before the rest). As <details> it opens and closes. */
+  .attn{--alert:#D63B31; background:var(--panel); border:1px solid var(--alert); border-left:4px solid var(--alert); border-radius:10px; padding:14px 20px; margin:18px 0 24px;}
+  .attn > summary{list-style:none; cursor:pointer; display:flex; align-items:center; gap:10px; font-family:'IBM Plex Mono',monospace; font-size:.78rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--ink);}
+  .attn > summary::-webkit-details-marker{display:none;}
+  .attn > summary::before{content:"!"; flex:none; width:20px; height:20px; border-radius:50%; background:var(--alert); color:#fff; font-size:.8rem; font-weight:600; line-height:20px; text-align:center;}
+  .attn > summary::after{content:"open +"; margin-left:auto; font-weight:400; letter-spacing:0; text-transform:none; color:var(--alert);}
+  .attn[open] > summary::after{content:"close \2212";}
+  .attn > summary:hover{color:var(--alert);}
+  .attn[open] > summary{margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--line);}
+  .attn .actions{margin:10px 0 12px;}
+  .attn > :last-child{margin-bottom:0;}

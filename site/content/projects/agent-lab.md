@@ -93,25 +93,56 @@ A basic walk through the console in five short steps: sign in, accept a baseline
 
 ## Run it yourself
 
-The source code is public on GitHub. You need Docker Desktop (Docker Engine on Linux), Git, and about 10 GB of memory free for Docker (3 GB if you leave the AI model off). No GPU and no cloud account. The commands are for Windows PowerShell; Linux and macOS use `./core.sh` with the same steps.
+The source code is public on GitHub. You need Git, Docker Desktop (Docker Engine on Linux), and a machine with 16 GB of memory or more. No GPU and no cloud account. Use a normal Windows PowerShell window, not the PowerShell ISE. Linux and macOS use `./core.sh` with the same steps.
+
+<details class="attn">
+<summary>Before you start on Windows: requirements, Git and Docker Desktop</summary>
+
+**System requirements**
+
+- Windows 10 22H2 or Windows 11.
+- 16 GB of memory or more. On a 16 GB PC, Docker's memory limit has to be raised to 13 GB, because the default is too low for Core. The script offers to do it, or set `memory=13GB` under `[wsl2]` in your `.wslconfig` file.
+- In a virtual machine, 4 processors, 16 GB of fixed memory (Dynamic Memory off), and nested virtualization turned on at the host. Without those, Docker Desktop installs but its engine will not start.
+
+Already have Git and Docker Desktop? Skip to step 1.
+
+**Install by hand.** Use these links, then open a new PowerShell window.
+
+- [Git](https://git-scm.com/download/win) downloads the Core code.
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) runs Core's containers.
+
+**Or use the script.** It installs both, turns on the Windows features Docker needs, and offers the memory change. Download it, then run it in PowerShell opened with **Run as administrator**.
+
+<div class="actions"><a class="btn" href="/downloads/Install-Prerequisites.ps1" download>download Install-Prerequisites.ps1</a></div>
+
+{{< cmd >}}
+cd ~\Downloads
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\Install-Prerequisites.ps1
+{{< /cmd >}}
+
+</details>
 
 <p class="cmd-label">1. Get it and set it up</p>
 {{< cmd >}}
+cd ~
 git clone https://github.com/jasonmcginn/netstate-core.git
 cd netstate-core
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\scripts\Deploy-Core.ps1 -Action Init
 {{< /cmd >}}
 
-Setup asks a few questions. Press Enter to take each default.
+This puts Core in its own folder, `netstate-core`, inside your user folder. Setup asks a few questions. Press Enter to take each default.
 
 <p class="cmd-label">2. Start it and prove the network</p>
 {{< cmd >}}
+cd ~/netstate-core
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\scripts\Deploy-Core.ps1 -Action Up
 .\scripts\Test-CoreNetwork.ps1
 {{< /cmd >}}
 
-The first start builds every image, so it takes a while. It prints a sign-in for the console. The test then proves the firewall passes what the manifest allows, and drops and logs everything else.
+The first two lines return you to Core's folder, in case you opened a new window. The first start builds every image, so it takes a while, then prints a sign-in for the console. The test proves the firewall passes what the manifest allows, and drops and logs everything else.
 
 Open **http://127.0.0.1:8080** and choose **Sign in**. The console is only reachable from your own computer. When you are done, `.\scripts\Deploy-Core.ps1 -Action Down` stops Core and keeps its data.
 
@@ -125,7 +156,7 @@ In the console, open **Baseline** and choose **Accept baseline** for **net-clien
 
 {{< cmd >}}docker exec -d net-client nc -lk 4444{{< /cmd >}}
 
-Within a minute or two, Red raises a high-severity finding and Blue rates it as an exposure. Yellow proposes the *close an exposed port* fix with its undo, and it waits under **Proposals** for you. Approve it, run the fix by hand (`docker restart net-client`), and mark it run.
+Within about a minute, Red raises a high-severity finding and Blue rates it as an exposure. Yellow proposes the *close an exposed port* fix with its undo, and it waits under **Proposals** for you. Approve it, run the fix by hand (`docker restart net-client`), and mark it run.
 
 ### 2. A machine nobody registered starts probing
 
@@ -147,9 +178,24 @@ docker rm -f rogue-device
 
 This stops the listener and removes the unregistered machine. Everything Core recorded stays in the audit trail.
 
+### Start over with clean data
+
+To run the tests again from nothing, stop Core, delete its data folder and start it.
+
+{{< cmd >}}
+cd ~/netstate-core
+.\scripts\Deploy-Core.ps1 -Action Down
+Remove-Item -Recurse -Force .\data
+.\scripts\Deploy-Core.ps1 -Action Up
+{{< /cmd >}}
+
+This clears the findings, incidents, proposals, baseline, logs and audit record. The images are kept, so nothing is downloaded or rebuilt, and your sign-in stays.
+
 <!--after-pieces-->
 
 ## Planned
+
+[planned] Run on approval: let the person choose to have Core run a fix they have approved. The person still decides, and nothing runs without that approval.
 
 [planned] Hook Core into real event and log sources, so it watches and heals a real network, not only its own demo one.
 
