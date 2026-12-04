@@ -162,10 +162,10 @@ Within about a minute, Red raises a high-severity finding and Blue rates it as a
 
 {{< cmd >}}
 docker run -d --name rogue-device --network net-lan --ip 10.50.10.66 --cap-drop ALL --cap-add NET_ADMIN -e "CORE_ROUTES=10.50.0.0/24 via 10.50.10.1;10.50.20.0/24 via 10.50.10.1" $(docker inspect net-client --format '{{.Config.Image}}')
-docker exec rogue-device nmap -Pn -n -sT -T4 --max-retries 1 -p 22,80,443,3389,8000,8080 10.50.0.50-60
+docker exec rogue-device nmap -Pn -n -sT -T4 --max-retries 1 -p 22,80,443,3389,8000,8080 10.50.0.40-65
 {{< /cmd >}}
 
-This plugs in a machine that is not in the manifest and has it scan the management network, where Core's own agents live. The firewall drops and logs every attempt. Blue flags the scan as one reconnaissance incident, and Yellow proposes the *contain a scanning source* fix, a logged block on the firewall with the command to remove it.
+This plugs in a machine that is not in the manifest and has it scan 26 addresses on the management network, where Core's own agents live. The firewall drops and logs every attempt. Blue's Monitor flags the scan, and Triage rates it. A small scan is rated medium and recorded as an incident. One this size, 20 addresses or more, is rated high, so Yellow proposes the *contain a scanning source* fix, a logged block on the firewall with the command to remove it.
 
 Open a dropped line in the **Firewall** log and choose **Investigate**, then mark it denied with a note. Your review is recorded under **Reviews and training**.
 
