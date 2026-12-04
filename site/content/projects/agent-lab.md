@@ -10,6 +10,7 @@ status: "planned"
 quiet: true
 visibility: "public"
 repo: "https://github.com/jasonmcginn/netstate-core"
+repo_published: true
 builds_on: []
 related: []
 weight: 20
@@ -40,7 +41,7 @@ links: []
 ---
 
 <!-- Written for technical recruiters (2026-12-03). Stack and claims checked against the CoreDemo build (manifest v16): README, Deploy-Core.md, compose file, firewall rules, agent code, runbooks.
-The Core repo is still private (GitHub 404 for the public), so "Run it yourself" is framed as "when it is published".
+The Core repo is public at github.com/jasonmcginn/netstate-core since 2026-12-04.
 NOT YET RUN on a live Core: the two "raise an alert" scenarios were derived from the code. Run both on CoreDemo before the repo goes public.
 Screenshots: save each in site/assets/images/self-healing-network/ under the name in its gallery `file:`. Only slides with a file are shown, and the whole "See it work" section stays hidden until at least one exists. Take them from CoreDemo; keep the password field empty. -->
 
