@@ -9,7 +9,7 @@ topics: []
 status: "planned"
 quiet: true
 visibility: "public"
-repo: "https://github.com/jasonmcginn/AgentOrchestrationManager"
+repo: "https://github.com/jasonmcginn/netstate-core"
 builds_on: []
 related: []
 weight: 20
@@ -87,13 +87,13 @@ A basic walk through the console in five short steps: sign in, accept a baseline
 
 ## Run it yourself
 
-The source code is being prepared for public release. Once it is published, this is all it takes to run Core on your own computer.
+The source code is public on GitHub. This is all it takes to run Core on your own computer.
 
 You need Docker Desktop (Docker Engine on Linux), Git, and about 10 GB of memory free for Docker (3 GB if you leave the AI model off). No GPU and no cloud account. The commands are for Windows PowerShell; Linux and macOS use `./core.sh` with the same steps.
 
 <p class="cmd-label">1. Get the code</p>
-{{< cmd >}}git clone https://github.com/jasonmcginn/AgentOrchestrationManager.git{{< /cmd >}}
-{{< cmd >}}cd AgentOrchestrationManager{{< /cmd >}}
+{{< cmd >}}git clone https://github.com/jasonmcginn/netstate-core.git{{< /cmd >}}
+{{< cmd >}}cd netstate-core{{< /cmd >}}
 
 <p class="cmd-label">2. Allow scripts in this window only</p>
 {{< cmd >}}Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass{{< /cmd >}}
