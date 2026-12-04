@@ -1,0 +1,31 @@
+{{/* Screenshot slideshow from the page's `gallery` front matter: a list of {file, title, caption}.
+     `file` is a name in assets/images/<page slug>/ (e.g. 01-sign-in.png). Only slides whose file exists are shown,
+     and the whole section (heading, intro, slideshow) stays hidden until at least one does. The shortcode's inner
+     text is the intro. Wider than 1600px is scaled down for the page; a click opens the full-size original.
+     One pane at a time, with previous/next, play/pause, numbered dots and arrow keys (script in assets/js/app.js).
+     Without JavaScript every slide shows, one under the other. */}}
+{{ $dir := printf "images/%s" .Page.Slug }}
+{{ $slides := slice }}
+{{ range .Page.Params.gallery }}{{ $s := . }}{{ with .file }}{{ with resources.Get (printf "%s/%s" $dir .) }}{{ $slides = $slides | append (dict "img" . "title" $s.title "caption" $s.caption) }}{{ end }}{{ end }}{{ end }}
+{{ with $slides }}
+{{ $n := len . }}
+<h2 id="see-it-work">See it work</h2>
+{{ with $.Inner }}<p>{{ . | markdownify }}</p>{{ end }}
+<div class="slides" data-slides tabindex="0" aria-roledescription="carousel" aria-label="Screenshots, {{ $n }} in order">
+  <div class="slides-stage">
+  {{ range $i, $s := . }}
+    {{ $full := $s.img | fingerprint }}{{ $show := $full }}{{ if gt $s.img.Width 1600 }}{{ $show = ($s.img.Resize "1600x") | fingerprint }}{{ end }}
+    <figure class="slide{{ if eq $i 0 }} is-on{{ end }}" aria-roledescription="slide" aria-label="{{ add $i 1 }} of {{ $n }}: {{ $s.title }}">
+      <div class="slide-img"><a href="{{ $full.RelPermalink }}" target="_blank" rel="noopener" title="open full size"><img src="{{ $show.RelPermalink }}" width="{{ $show.Width }}" height="{{ $show.Height }}" alt="{{ $s.title }}" loading="lazy"></a></div>
+      <figcaption><span class="slide-n mono">{{ add $i 1 }} / {{ $n }}</span><strong>{{ $s.title }}</strong>{{ with $s.caption }}<span class="slide-c">{{ . }}</span>{{ end }}</figcaption>
+    </figure>
+  {{ end }}
+  </div>
+  <div class="slides-bar">
+    <button type="button" class="slides-btn" data-prev aria-label="Previous screenshot">&#8592;</button>
+    <button type="button" class="slides-btn slides-play mono" data-play aria-label="Play through the screenshots">&#9654; play</button>
+    <div class="slides-dots">{{ range $i, $s := . }}<button type="button" class="slides-dot{{ if eq $i 0 }} is-on{{ end }}" data-go="{{ $i }}" aria-label="Screenshot {{ add $i 1 }}: {{ $s.title }}"></button>{{ end }}</div>
+    <button type="button" class="slides-btn" data-next aria-label="Next screenshot">&#8594;</button>
+  </div>
+</div>
+{{ end }}

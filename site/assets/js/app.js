@@ -493,3 +493,31 @@
   function lo_ready(){ var lo=document.getElementById("startLogon"); if(lo) lo.addEventListener("click",function(e){ e.preventDefault(); openChallenge(); }); return true; }
   lo_ready();
 })();
+
+(function(){ // screenshot slideshow (shortcode: gallery): one pane, prev/next, play/pause, dots, arrow keys
+  var DELAY=5000;
+  document.querySelectorAll('[data-slides]').forEach(function(root){
+    var slides=root.querySelectorAll('.slide'), dots=root.querySelectorAll('.slides-dot');
+    var play=root.querySelector('[data-play]'), cur=0, timer=null;
+    if(slides.length<2){ return; }
+    root.classList.add('is-js');
+    function show(i){
+      cur=(i+slides.length)%slides.length;
+      slides.forEach(function(s,k){ s.classList.toggle('is-on',k===cur); });
+      dots.forEach(function(d,k){ d.classList.toggle('is-on',k===cur); if(k===cur){ d.setAttribute('aria-current','true'); } else { d.removeAttribute('aria-current'); } });
+    }
+    function stop(){ if(timer){ clearInterval(timer); timer=null; } play.innerHTML='&#9654; play'; play.setAttribute('aria-label','Play through the screenshots'); }
+    function start(){ stop(); timer=setInterval(function(){ show(cur+1); },DELAY); play.innerHTML='&#10074;&#10074; pause'; play.setAttribute('aria-label','Pause'); }
+    function step(i){ show(i); if(timer){ start(); } }
+    root.querySelector('[data-prev]').addEventListener('click',function(){ step(cur-1); });
+    root.querySelector('[data-next]').addEventListener('click',function(){ step(cur+1); });
+    play.addEventListener('click',function(){ if(timer){ stop(); } else { show(cur+1); start(); } });
+    dots.forEach(function(d){ d.addEventListener('click',function(){ step(parseInt(d.getAttribute('data-go'),10)); }); });
+    root.addEventListener('keydown',function(e){
+      if(e.key==='ArrowRight'){ e.preventDefault(); step(cur+1); }
+      else if(e.key==='ArrowLeft'){ e.preventDefault(); step(cur-1); }
+    });
+    document.addEventListener('visibilitychange',function(){ if(document.hidden){ stop(); } });
+    show(0);
+  });
+})();
